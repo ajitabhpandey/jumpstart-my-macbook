@@ -62,11 +62,31 @@
 
   tasks:
 
-    - name: Install Homebrew formulas
-      community.general.homebrew:
-        name: "{{ brew_formulas }}"
-        state: present
-        path: "{{ homebrew_path }}"
+    
+    - name: Check installed Homebrew formulas
+      ansible.builtin.command:
+        argv:
+          - "{{ homebrew_path }}/brew"
+          - list
+          - --formula
+          - "{{ item }}"
+      register: brew_formula_check
+      changed_when: false
+      failed_when: false
+      loop: "{{ brew_formulas }}"
+      tags: install, brew-apps
+
+    - name: Install missing Homebrew formulas
+      ansible.builtin.command:
+        argv:
+          - "{{ homebrew_path }}/brew"
+          - install
+          - --formula
+          - "{{ item.item }}"
+      when: item.rc != 0
+      loop: "{{ brew_formula_check.results }}"
+      loop_control:
+        label: "{{ item.item }}"
       tags: install, brew-apps
 
     - name: Install Homebrew cask applications
