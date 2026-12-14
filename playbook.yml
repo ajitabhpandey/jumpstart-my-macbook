@@ -60,9 +60,7 @@
         path: "{{ homebrew_path }}"
       tags: install, update
 
-  tasks:
-
-    
+  tasks:    
     - name: Check installed Homebrew formulas
       ansible.builtin.command:
         argv:
@@ -88,6 +86,52 @@
       loop_control:
         label: "{{ item.item }}"
       tags: install, brew-apps
+
+    - name: Get configured Homebrew taps
+      ansible.builtin.command:
+        argv:
+          - "{{ homebrew_path }}/brew"
+          - tap
+      register: installed_taps
+      changed_when: false
+      tags: install, brew-apps
+
+    - name: Add missing Homebrew taps
+      ansible.builtin.command:
+        argv:
+          - "{{ homebrew_path }}/brew"
+          - tap
+          - "{{ item }}"
+      loop: "{{ brew_taps }}"
+      when: item not in installed_taps.stdout_lines
+      loop_control:
+        label: "{{ item }}"
+      tags: install, brew-apps
+
+    - name: Check installed third-party Homebrew formulas
+      ansible.builtin.command:
+         argv:
+           - "{{ homebrew_path }}/brew"
+           - list
+           - --formula
+           - "{{ item }}"
+      register: brew_tap_formula_check
+      changed_when: false
+      failed_when: false
+      loop: "{{ brew_tap_formulas }}"
+      tags: install, brew-apps
+    
+    - name: Install missing third-party Homebrew formulas
+      ansible.builtin.command:
+         argv:
+           - "{{ homebrew_path }}/brew"
+           - install
+           - "{{ item.item }}"
+      when: item.rc != 0
+      loop: "{{ brew_tap_formula_check.results }}"
+      loop_control:
+         label: "{{ item.item }}"
+      tags: install, brew-apps  
 
     - name: Install Homebrew cask applications
       community.general.homebrew_cask:
