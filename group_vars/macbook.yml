@@ -61,3 +61,33 @@ brew_tap_formula_groups:
 brew_tap_formulas: >-
   {{ brew_tap_formula_groups | dict2items
      | map(attribute='value') | flatten }}
+
+# -------------------------------------------------------
+# Homebrew casks grouped by purpose
+# -------------------------------------------------------
+brew_cask_groups:
+  terminals_and_browsers:
+    - warp
+    - iterm2
+    - firefox
+    - google-chrome
+
+  system_tools:
+    - keepingyouawake
+    - bitwarden
+    - visual-studio-code
+
+  virtualization:
+    - orbstack
+    - utm
+
+  media_and_reading:
+    - shotcut
+    - gimp
+    - vlc
+    - calibre
+
+# Flatten cask groups
+brew_casks: >-
+  {{ brew_cask_groups | dict2items
+     | map(attribute='value') | flatten }}
