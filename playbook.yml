@@ -1,4 +1,3 @@
-
 ---
 - name: Jumpstart a new macbook
   hosts: macbook
@@ -173,12 +172,65 @@
     # Install Homebrew cask applications
     # ---------------------------------------------------
 
-    - name: Install Homebrew cask applications
-      community.general.homebrew_cask:
-        name: "{{ brew_casks }}"
-        state: present
-        path: "{{ homebrew_path }}"
+    - name: Get installed Homebrew casks
+      ansible.builtin.command:
+        argv:
+          - "{{ homebrew_path }}/brew"
+          - list
+          - --cask
+      register: installed_casks
+      changed_when: false
       tags: install, cask-apps
+
+    - name: Check existing application bundles
+      ansible.builtin.stat:
+        path: "/Applications/{{ brew_cask_app_paths[item] }}"
+      register: cask_app_check
+      loop: "{{ brew_casks }}"
+      when: item in brew_cask_app_paths
+      changed_when: false
+      tags: install, cask-apps
+
+    - name: Install missing Homebrew casks
+      ansible.builtin.command:
+        argv:
+          - "{{ homebrew_path }}/brew"
+          - install
+          - --cask
+          - "{{ item }}"
+      loop: "{{ brew_casks }}"
+      when:
+        - item not in installed_casks.stdout_lines
+        - >-
+          not (
+            cask_app_check.results
+            | selectattr('item', 'equalto', item)
+            | map(attribute='stat.exists')
+            | first
+            | default(false)
+          )
+      loop_control:
+        label: "{{ item }}"
+      tags: install, cask-apps
+
+    - name: Report casks skipped because applications already exist
+      ansible.builtin.debug:
+        msg: >-
+          Skipping {{ item }} because
+          /Applications/{{ brew_cask_app_paths[item] }}
+          already exists and is not managed by Homebrew.
+      loop: "{{ brew_casks }}"
+      when:
+        - item not in installed_casks.stdout_lines
+        - item in brew_cask_app_paths
+        - >-
+          cask_app_check.results
+          | selectattr('item', 'equalto', item)
+          | map(attribute='stat.exists')
+          | first
+          | default(false)
+      tags: install, cask-apps
+
 
     # ---------------------------------------------------
     # Configure MacBook
