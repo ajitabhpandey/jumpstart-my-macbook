@@ -91,3 +91,18 @@ brew_cask_groups:
 brew_casks: >-
   {{ brew_cask_groups | dict2items
      | map(attribute='value') | flatten }}
+
+brew_cask_app_paths:
+  warp: Warp.app
+  iterm2: iTerm.app
+  firefox: Firefox.app
+  google-chrome: Google Chrome.app
+  keepingyouawake: KeepingYouAwake.app
+  bitwarden: Bitwarden.app
+  visual-studio-code: Visual Studio Code.app
+  orbstack: OrbStack.app
+  utm: UTM.app
+  shotcut: Shotcut.app
+  gimp: GIMP.app
+  vlc: VLC.app
+  calibre: calibre.app
