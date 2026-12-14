@@ -1,11 +1,18 @@
+
 ---
 - name: Jumpstart a new macbook
   hosts: macbook
   gather_facts: true
+
   collections:
     - community.general
 
   pre_tasks:
+
+    # ---------------------------------------------------
+    # Homebrew detection and installation
+    # ---------------------------------------------------
+
     - name: Check Apple Silicon Homebrew path
       ansible.builtin.stat:
         path: /opt/homebrew/bin/brew
@@ -21,14 +28,22 @@
     - name: Ensure sudo timestamp is available for Homebrew install
       ansible.builtin.command: sudo -n true
       changed_when: false
-      when: not brew_opt_homebrew.stat.exists and not brew_usr_local.stat.exists
+      when:
+        - not brew_opt_homebrew.stat.exists
+        - not brew_usr_local.stat.exists
       tags: install
 
     - name: Install Homebrew
       ansible.builtin.shell: /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-      when: not brew_opt_homebrew.stat.exists and not brew_usr_local.stat.exists
+      when:
+        - not brew_opt_homebrew.stat.exists
+        - not brew_usr_local.stat.exists
       changed_when: true
       tags: install
+
+    # ---------------------------------------------------
+    # Refresh Homebrew path after installation
+    # ---------------------------------------------------
 
     - name: Refresh Apple Silicon Homebrew path check
       ansible.builtin.stat:
@@ -44,15 +59,23 @@
 
     - name: Determine active Homebrew binary path
       ansible.builtin.set_fact:
-        homebrew_path: "{{ '/opt/homebrew/bin' if brew_opt_homebrew.stat.exists else '/usr/local/bin' }}"
+        homebrew_path: >-
+          {{ '/opt/homebrew/bin' if brew_opt_homebrew.stat.exists
+             else '/usr/local/bin' }}
       tags: install, update
 
     - name: Ensure Homebrew was installed successfully
       ansible.builtin.assert:
         that:
           - brew_opt_homebrew.stat.exists or brew_usr_local.stat.exists
-        fail_msg: Homebrew binary not found at /opt/homebrew/bin/brew or /usr/local/bin/brew.
+        fail_msg: >-
+          Homebrew binary not found at
+          /opt/homebrew/bin/brew or /usr/local/bin/brew.
       tags: install
+
+    # ---------------------------------------------------
+    # Update Homebrew
+    # ---------------------------------------------------
 
     - name: Update Homebrew
       community.general.homebrew:
@@ -60,7 +83,12 @@
         path: "{{ homebrew_path }}"
       tags: install, update
 
-  tasks:    
+  tasks:
+
+    # ---------------------------------------------------
+    # Install standard Homebrew formulas
+    # ---------------------------------------------------
+
     - name: Check installed Homebrew formulas
       ansible.builtin.command:
         argv:
@@ -87,6 +115,10 @@
         label: "{{ item.item }}"
       tags: install, brew-apps
 
+    # ---------------------------------------------------
+    # Configure third-party Homebrew taps
+    # ---------------------------------------------------
+
     - name: Get configured Homebrew taps
       ansible.builtin.command:
         argv:
@@ -108,30 +140,38 @@
         label: "{{ item }}"
       tags: install, brew-apps
 
+    # ---------------------------------------------------
+    # Install third-party Homebrew formulas
+    # ---------------------------------------------------
+
     - name: Check installed third-party Homebrew formulas
       ansible.builtin.command:
-         argv:
-           - "{{ homebrew_path }}/brew"
-           - list
-           - --formula
-           - "{{ item }}"
+        argv:
+          - "{{ homebrew_path }}/brew"
+          - list
+          - --formula
+          - "{{ item }}"
       register: brew_tap_formula_check
       changed_when: false
       failed_when: false
       loop: "{{ brew_tap_formulas }}"
       tags: install, brew-apps
-    
+
     - name: Install missing third-party Homebrew formulas
       ansible.builtin.command:
-         argv:
-           - "{{ homebrew_path }}/brew"
-           - install
-           - "{{ item.item }}"
+        argv:
+          - "{{ homebrew_path }}/brew"
+          - install
+          - "{{ item.item }}"
       when: item.rc != 0
       loop: "{{ brew_tap_formula_check.results }}"
       loop_control:
-         label: "{{ item.item }}"
-      tags: install, brew-apps  
+        label: "{{ item.item }}"
+      tags: install, brew-apps
+
+    # ---------------------------------------------------
+    # Install Homebrew cask applications
+    # ---------------------------------------------------
 
     - name: Install Homebrew cask applications
       community.general.homebrew_cask:
@@ -140,11 +180,18 @@
         path: "{{ homebrew_path }}"
       tags: install, cask-apps
 
+    # ---------------------------------------------------
+    # Configure MacBook
+    # ---------------------------------------------------
+
     - name: Configure Macbook
       ansible.builtin.include_tasks: configure.yml
       tags: configure
-    
+
+    # ---------------------------------------------------
+    # Install dotfiles
+    # ---------------------------------------------------
+
     - name: Install Dotfiles
       ansible.builtin.include_tasks: install_dotfiles.yml
       tags: dotfiles
-    
