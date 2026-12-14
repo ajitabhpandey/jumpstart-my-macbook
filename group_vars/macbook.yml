@@ -1,3 +1,97 @@
+
+---
+# User home directory
+homedir_location: "{{ lookup('env', 'HOME') }}"
+
+# -------------------------------------------------------
+# Homebrew taps
+# -------------------------------------------------------
+brew_taps:
+  - hashicorp/tap
+
+# -------------------------------------------------------
+# Standard Homebrew formulas grouped by purpose
+# -------------------------------------------------------
+brew_formula_groups:
+  shell:
+    - zoxide
+    - zsh
+
+  core_cli:
+    - git
+    - tree
+    - httpie
+    - curl
+    - wget
+    - ripgrep
+    - universal-ctags
+    - nmap
+
+  cloud:
+    - kubectl
+    - helm
+
+  languages:
+    - go
+    - node
+    - python
+    - php
+
+  editors_and_sites:
+    - vim
+    - neovim
+    - hugo
+
+  media:
+    - ffmpeg
+    - imagemagick
+
+# Flatten standard formula groups
+brew_formulas: >-
+  {{ brew_formula_groups | dict2items
+     | map(attribute='value') | flatten }}
+
+# -------------------------------------------------------
+# Third-party tap formulas grouped by purpose
+# -------------------------------------------------------
+brew_tap_formula_groups:
+  infrastructure:
+    - hashicorp/tap/terraform
+
+# Flatten third-party formula groups
+brew_tap_formulas: >-
+  {{ brew_tap_formula_groups | dict2items
+     | map(attribute='value') | flatten }}
+
+# -------------------------------------------------------
+# Homebrew casks grouped by purpose
+# -------------------------------------------------------
+brew_cask_groups:
+  terminals_and_browsers:
+    - warp
+    - iterm2
+    - firefox
+    - google-chrome
+
+  system_tools:
+    - keepingyouawake
+    - bitwarden
+    - visual-studio-code
+
+  virtualization:
+    - orbstack
+    - utm
+
+  media_and_reading:
+    - shotcut
+    - gimp
+    - vlc
+    - calibre
+
+# Flatten cask groups
+brew_casks: >-
+  {{ brew_cask_groups | dict2items
+     | map(attribute='value') | flatten }}
 ---
 # list of applications to install
 homedir_location: "{{ lookup('env','HOME') }}"
